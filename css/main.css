@@ -22,6 +22,23 @@ body{
 	position: sticky;
 	top: 8px;
 	z-index: 90;
+	display: flex;
+	align-items: center;
+}
+#searchDiv > svg{
+	right: 20px;
+	position: absolute;
+	color: var(--text_color1);
+	cursor: pointer;
+    transition: .2s;
+}
+#searchDiv > svg.bi-mic-fill:hover{
+	opacity: .5;
+    
+}
+#searchDiv > svg.active{
+	display: none;
+    
 }
 input {
 	border: dashed 1px transparent;
@@ -227,4 +244,132 @@ span.jpExplain, div#wdExplain {
 }
 .rex{
 	display: inline-block;
+}
+/* ---------- 随机题目 ---------- */
+#quizNav{
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px 2px;
+}
+#quizNav a{
+	color: var(--text_color2);
+	text-decoration: none;
+	font-size: 110%;
+	font-family: "等线";
+	transition: .2s;
+}
+#quizNav a:hover{
+	color: var(--text_color1);
+}
+#quizCount{
+	color: var(--text_color3);
+	font-family: "等线";
+}
+#quizStats{
+	display: flex;
+	gap: 10px;
+	font-family: "等线";
+	font-size: 90%;
+}
+#quizStats span{
+	color: var(--text_color3);
+}
+#quizCard .cardtitle > button{
+	font-size: 140%;
+	line-height: 28px;
+}
+#quizCard .cardtitle{
+	border-bottom: none;
+}
+#quizOptions{
+	margin-top: 8px;
+}
+#quizOptions .jump{
+	padding: 12px 16px;
+	line-height: 24px;
+}
+#quizOptions .jump .jpExplain{
+	display: none;
+}
+#quizOptions .jump.answered .jpExplain{
+	display: inline;
+}
+#quizOptions .jump:disabled{
+	cursor: default;
+}
+button.jump.jpGiveUp{
+	text-align: center;
+	color: var(--text_color3);
+}
+button.jump.jpGiveUp:hover{
+	color: var(--text_color2);
+}
+button.jump.correct{
+	color: #0a7;
+	font-weight: bold;
+}
+button.jump.correct:hover{
+	color: var(--text_color3);
+}
+#quizOptions .jump .qCheck{
+	font-weight: bold;
+}
+button.jump.wrong{
+	color: #e33;
+}
+button.jump.wrong:hover{
+	color: var(--text_color3);
+}
+#quizFeedback{
+	display: none;
+	margin-top: 8px;
+}
+#quizFeedback .cardcontent{
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	box-sizing: border-box;
+}
+#quizFeedback .cardcontent > button{
+	border: none;
+	background: none;
+	color: #fff;
+	font-family: "等线";
+	cursor: pointer;
+	transition: .2s;
+}
+#quizFeedback .cardcontent > button.qTitle{
+	font-size: 150%;
+	font-weight: bold;
+	text-align: left;
+	padding: 0px;
+	cursor: default;
+}
+#quizFeedback .cardcontent > button.qNext{
+	background: #fffe;
+	color: var(--text_color1);
+	padding: 8px 24px;
+	border-radius: var(--card_radius);
+	font-size: 100%;
+}
+#quizFeedback .cardcontent > button.qNext:hover{
+	background: #fff;
+}
+.card.success{
+	background: linear-gradient(120deg, #2b9, #2a8);
+}
+.card.fail{
+	background: linear-gradient(120deg, #e54, #c33);
+}
+.card.giveup{
+	background: linear-gradient(120deg, #fa3, #e93);
+}
+.footer > a[href="quiz.html"]{
+	cursor: pointer;
+}
+.footer > a[href="quiz.html"]:hover{
+	color: var(--text_color1)!important;
 }

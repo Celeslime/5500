@@ -161,10 +161,22 @@ function getFreqSpan(n){
 	return freqSpan;
 }
 function speak(){// 你想听单词，那我就■■■■■■(*•̀ㅂ•́)و
+	// 如果没有结束，则主动停止
+	if(window.speechSynthesis.speaking){
+		window.speechSynthesis.cancel();
+	}
+
 	var speaker = new SpeechSynthesisUtterance();
-	speaker.text = wdName.innerHTML
+	speaker.text = wdName.innerHTML;
 	speaker.rate = speakRate;
 	speaker.lang = speakLang;
+	window.speechSynthesis.speak(speaker);
+
+	//中文发音
+	var text = dic[speaker.text];
+	speaker.text = text;
+	speaker.rate = 0.8;
+	speaker.lang = 'zh-CN';
 	window.speechSynthesis.speak(speaker);
 }
 function rex() {//要不要了解一下正则表达式呐ฅ(๑*д*๑)ฅ
@@ -262,4 +274,65 @@ navigator.serviceWorker.register('./serviceWorker.js', {scope: './'})
 		alert('Service Worker 注册失败: ', err);
 		console.log('Service Worker registration failed: ', err);
 	});
+
+// speech语音输入
+var speechBtn = document.querySelector('#searchDiv > svg.bi-mic-fill');
+var recognition = new webkitSpeechRecognition();
+recognition.continuous = false
+recognition.lang = 'en-US'
+recognition.interimResults = false
+recognition.maxAlternatives = 1
+
+speechBtn.addEventListener('click', function(){
+	speechBtn.classList.toggle('active');
+
+	//设置input placehoulder = '语音输入中...';
+    var input = document.querySelector('#searchDiv input[name="word"]')
+    input.placeholder = '语音输入中...';
+	input.value = '';
+    //语音输入
+    recognition.start();
+
+})
+recognition.onresult = function(event) {
+    var result = event.results[0][0].transcript
+	//去除标点
+    result = result.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
+	result = result.split(' ').join('');
+	result = result.toLowerCase();
+	console.log(result);
+
+	//将语音输入的值赋给input
+	var input = document.querySelector('#searchDiv input[name="word"]')
+    input.value = result;
+    //查询
+    search();
+}
+recognition.onerror = function(event) {
+    setSpeechStop();
+	console.log(event.error);
+}
+recognition.onspeechend = function(event) {
+	setSpeechStop();
+}
+
+function setSpeechStop(){
+	//设置input placehoulder默认
+	speechBtn.classList.remove('active');
+	var input = document.querySelector('#searchDiv input[name="word"]')
+	input.placeholder = '输入单词查询';
+	recognition.stop();
+	speechFlag = false;
+}
+
+// 支持跨页面跳转定位单词 (如 quiz.html 答题后 → index.html?wd=word)
+(function(){
+	var m = location.search.match(/[?&]wd=([^&]+)/);
+	if(m && dic[decodeURIComponent(m[1])]){
+		var jumpWd = decodeURIComponent(m[1]);
+		wdInput.value = jumpWd;
+		wdJump(jumpWd);
+	}
+})();
+
 console.log("\n\n\n\n\n        萌是深藏不漏的✿◡‿◡\n\n\n\n\n\ntry tap 'love' at here");
