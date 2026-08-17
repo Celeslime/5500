@@ -309,6 +309,17 @@ span.wdFreq{
 	color: var(--blue);
 }
 
+/* #translation 蓝底白字内：rex 链接改白字 + 白色 dotted，保证在蓝底上可见 */
+#translation .rex{
+	color: #fff;
+	text-decoration-color: rgba(255, 255, 255, 0.8);
+}
+
+#translation .rex:hover{
+	color: rgba(255, 255, 255, 0.85);
+	text-decoration-color: rgba(255, 255, 255, 0.85);
+}
+
 #resultUl{
 	padding-top: 8px;
 }
