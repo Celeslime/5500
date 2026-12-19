@@ -6,6 +6,7 @@ import { createWordPreview } from "./word-preview.js";
 import { getFavoriteCount, onFavoritesChange } from "./favorites.js";
 import { drawRandomWord } from "./random-pool.js";
 import { stopSpeaking } from "./speech.js";
+import { isSoundEnabled, onSoundChange, playSoundEffect, setSoundEnabled } from "./sound-effects.js";
 
 const lookupView = document.getElementById("lookupView");
 const quizView = document.getElementById("quizView");
@@ -18,6 +19,7 @@ const menuButton = document.getElementById("menuButton");
 const settingsMenu = document.getElementById("settingsMenu");
 const themeModeButtons = Array.from(document.querySelectorAll("[data-theme-mode]"));
 const themeColorButtons = Array.from(document.querySelectorAll("[data-theme-color]"));
+const soundButtons = Array.from(document.querySelectorAll("[data-sound-enabled]"));
 const toast = document.getElementById("toast");
 const bankButtons = Array.from(document.querySelectorAll("[data-bank]"));
 const viewLinks = Array.from(document.querySelectorAll("[data-view-link]"));
@@ -276,6 +278,7 @@ randomButton.addEventListener("click", () => {
 		window.scrollTo({ top: 0, behavior: "instant" });
 	}
 	lookup.openWordByString(word);
+	playSoundEffect("random-word");
 });
 
 document.querySelector(".bank-switch").addEventListener("click", (event) => {
@@ -414,6 +417,20 @@ voiceButton.addEventListener("click", () => {
 		setListening(false);
 		showToast("语音输入失败，请重试");
 	}
+});
+
+function syncSoundMenu() {
+	for (const button of soundButtons) {
+		const active = button.dataset.soundEnabled === "true";
+		button.setAttribute("aria-pressed", String(active === isSoundEnabled()));
+	}
+}
+syncSoundMenu();
+onSoundChange(syncSoundMenu);
+settingsMenu.addEventListener("click", (event) => {
+	const soundButton = event.target.closest("[data-sound-enabled]");
+	if (!soundButton) return;
+	setSoundEnabled(soundButton.dataset.soundEnabled === "true");
 });
 
 const theme = window.CeleTheme;

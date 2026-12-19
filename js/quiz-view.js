@@ -9,6 +9,7 @@ import {
 	speakSequence,
 	toggleSpeech
 } from "./speech.js";
+import { playSoundEffect } from "./sound-effects.js";
 
 const ICON_CORRECT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.4 2.5 2.5 4.6-5.6"></path></svg>';
 const ICON_WRONG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m9 9 6 6"></path><path d="m15 9-6 6"></path></svg>';
@@ -47,6 +48,7 @@ export function createQuizView({ root, bank, isActive, onToast, onNavigateWord, 
 	let hoveredOptionRow = null;
 	let focusedOptionRow = null;
 	let pointerPosition = null;
+	let quizActive = false;
 
 	function updateStats() {
 		countLabel.textContent = `第 ${quizCount} 题`;
@@ -377,6 +379,7 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 		markOptions(isCorrect ? null : word);
 		syncFavoriteIndicators();
 		showAnswerActions(isCorrect ? "success" : "fail");
+		playSoundEffect(isCorrect ? "correct" : "wrong");
 		speakCorrectOption();
 		updateStats();
 		if (!isCorrect) enableJump();
@@ -391,6 +394,7 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 		markOptions(null);
 		syncFavoriteIndicators();
 		showAnswerActions("giveup");
+		playSoundEffect("give-up");
 		speakCorrectOption();
 		updateStats();
 		enableJump();
@@ -409,6 +413,7 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 		syncFavoriteIndicators();
 		hideAnswerActions();
 		updateStats();
+		if (quizActive) playSoundEffect("new-question");
 		if (focus && isActive()) {
 			const firstOption = optionsRoot.querySelector(".quiz-option");
 			if (firstOption) firstOption.focus({ preventScroll: true });
@@ -523,7 +528,10 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 
 	/** 离开测验时暂停待执行的自动跳题；返回时如果仍停留在正确结果，重新给足停留时间。 */
 	function setActive(active) {
+		const wasActive = quizActive;
+		quizActive = active;
 		if (active) {
+			if (!wasActive && !quizLocked) playSoundEffect("new-question");
 			if (canAutoNext()) scheduleAutoNext();
 		} else {
 			stopAutoNext();

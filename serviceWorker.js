@@ -1,6 +1,6 @@
 /* 5500 / 3500 英语词库：离线缓存。网络优先，失败时回退到本应用自己的缓存。 */
 const CACHE_PREFIX = "5500 Words";
-const CACHE_NAME = "5500 Words v22";
+const CACHE_NAME = "5500 Words v23";
 const APP_SHELL = [
 	"./",
 	"./index.html",
@@ -18,6 +18,7 @@ const APP_SHELL = [
 	"./js/word-preview.js",
 	"./js/related-worker.js",
 	"./js/speech.js",
+	"./js/sound-effects.js",
 	"./js/word-card.js",
 	"./js/lookup-view.js",
 	"./js/quiz-view.js",

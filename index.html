@@ -58,7 +58,7 @@
 				<button id="menuButton" class="icon-button app-menu__trigger" type="button" aria-label="打开设置菜单" title="设置" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsMenu">
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
 				</button>
-				<div id="settingsMenu" class="settings-menu" role="dialog" aria-label="外观与词库设置" hidden>
+				<div id="settingsMenu" class="settings-menu" role="dialog" aria-label="外观、音效与词库设置" hidden>
 					<div class="settings-menu__group">
 						<p class="settings-menu__label" id="settingsModeLabel">模式</p>
 						<div class="settings-menu__segmented" role="group" aria-labelledby="settingsModeLabel">
@@ -74,6 +74,13 @@
 							<button class="settings-menu__option" type="button" data-theme-color="green" aria-pressed="false"><span class="theme-swatch theme-swatch--green" aria-hidden="true"></span>青提绿</button>
 							<button class="settings-menu__option" type="button" data-theme-color="pink" aria-pressed="false"><span class="theme-swatch theme-swatch--pink" aria-hidden="true"></span>玫瑰粉</button>
 							<button class="settings-menu__option" type="button" data-theme-color="black" aria-pressed="false"><span class="theme-swatch theme-swatch--black" aria-hidden="true"></span>曜石黑</button>
+						</div>
+					</div>
+					<div class="settings-menu__group">
+						<p class="settings-menu__label" id="settingsSoundLabel">音效</p>
+						<div class="settings-menu__segmented" role="group" aria-labelledby="settingsSoundLabel">
+							<button class="settings-menu__option" type="button" data-sound-enabled="true" aria-pressed="true">开启</button>
+							<button class="settings-menu__option" type="button" data-sound-enabled="false" aria-pressed="false">关闭</button>
 						</div>
 					</div>
 					<div class="settings-menu__group">
