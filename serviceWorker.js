@@ -1,41 +1,90 @@
-/* 指定要缓存的内容，地址为相对于跟域名的访问路径 */
-const cacheName = "5500 Words";
-const contentToCache = [
-    './',
-    './index.html',
-    './css/main.css',
-    './icon.png',
-    './manifest.webmanifest',
-    './js/main.js',
-    './js/dic.js',
-    './js/5500.js',
-    './quiz.html',
-    './js/quiz.js',
+/* 5500 / 3500 英语词库：离线缓存。网络优先，失败时回退到本应用自己的缓存。 */
+const CACHE_PREFIX = "5500 Words";
+const CACHE_NAME = "5500 Words v22";
+const APP_SHELL = [
+	"./",
+	"./index.html",
+	"./quiz.html",
+	"./css/tokens.css",
+	"./css/app.css",
+	"./icon.png",
+	"./images/flower.p.min.svg",
+	"./images/flower.soft.min.svg",
+	"./manifest.webmanifest",
+	"./js/theme.js",
+	"./js/app.js",
+	"./js/dictionaries.js",
+	"./js/word-utils.js",
+	"./js/word-preview.js",
+	"./js/related-worker.js",
+	"./js/speech.js",
+	"./js/word-card.js",
+	"./js/lookup-view.js",
+	"./js/quiz-view.js",
+	"./js/excel-clipboard.js",
+	"./js/favorites.js",
+	"./js/favorites-view.js",
+	"./js/random-pool.js",
+	"./js/data/kaoyan-5500.js",
+	"./js/data/gaokao-3500.js"
 ];
-/* 监听安装事件，install 事件一般是被用来设置你的浏览器的离线缓存逻辑 */
-self.addEventListener("install", (e) => {
-    /* 通过这个方法可以防止缓存未完成，就关闭serviceWorker */
-	e.waitUntil(
+
+self.addEventListener("install", (event) => {
+	event.waitUntil(
 		(async () => {
-			const cache = await caches.open(cacheName);
-			await cache.addAll(contentToCache).catch(err => console.log(err));
+			const cache = await caches.open(CACHE_NAME);
+			// 安装时强制重新验证，避免新版本缓存到浏览器 HTTP 缓存里的旧模块。
+			await cache.addAll(APP_SHELL.map((path) => new Request(path, { cache: "reload" })));
+			await self.skipWaiting();
 		})()
 	);
 });
-/* 注册fetch事件，拦截全站的请求 */
-self.addEventListener("fetch", function (event) {
+
+self.addEventListener("activate", (event) => {
+	event.waitUntil(
+		(async () => {
+			const keys = await caches.keys();
+			await Promise.all(
+				keys
+					.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+					.map((key) => caches.delete(key))
+			);
+			await self.clients.claim();
+		})()
+	);
+});
+
+self.addEventListener("fetch", (event) => {
+	const request = event.request;
+	if (request.method !== "GET") return;
+	const url = new URL(request.url);
+	if (url.origin !== self.location.origin) return;
+
+	if (request.mode === "navigate") {
+		event.respondWith(
+			(async () => {
+				try {
+					return await fetch(request, { cache: "no-cache" });
+				} catch (error) {
+					const cache = await caches.open(CACHE_NAME);
+					return (await cache.match(request, { ignoreSearch: true })) || (await cache.match("./index.html")) || Response.error();
+				}
+			})()
+		);
+		return;
+	}
+
 	event.respondWith(
-        fetch(event.request)
-            .then((res) => {
-                let response = res.clone();
-                caches.open(cacheName)
-                    .then((cache) => {
-                        cache.put(event.request, response);
-                    });
-                return res
-            })
-            .catch((err) => {
-                return caches.match(event.request, {ignoreSearch: true})
-            }
-    ));
+		(async () => {
+			const cache = await caches.open(CACHE_NAME);
+			try {
+				const response = await fetch(request, { cache: "no-cache" });
+				if (response && response.ok) cache.put(request, response.clone());
+				return response;
+			} catch (error) {
+				const cached = await cache.match(request, { ignoreSearch: true });
+				return cached || Response.error();
+			}
+		})()
+	);
 });

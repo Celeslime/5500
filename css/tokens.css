@@ -1,0 +1,181 @@
+/* =============================================================
+   英语词库 · 主题 token
+   与 Celeslime.github.io 主页共用主题状态（localStorage: theme / theme-color）
+   配色值对齐主页 css/base.css：蓝 / 绿 / 粉 / 黑 × 浅 / 深
+   ============================================================= */
+:root{
+	/* 主色取自主页头像 flower #4696d2，与主页一致 */
+	--accent: #4696d2;
+	--accent-dark: #2c6f9e;
+	--accent-deep: #1f5b8a;
+	--accent-light: #eaf4fb;
+	--accent-soft: #f4f9fd;
+	--accent-rgb: 70, 150, 210;
+
+	--bg: #f7fafc;
+	--bg-rgb: 247, 250, 252;
+	--card: #ffffff;
+	--border: #d6e8f5;
+	--text: #3d5a73;
+	--text-strong: #1f3a52;
+
+	/* 语义色（5500 本地，不随强调色变化） */
+	--ok: #1f9d6b;
+	--warn: #d97706;
+	--danger: #e0483e;
+	--ok-bg: #e9f7f0;
+	--warn-bg: #fdf5e8;
+	--danger-bg: #fdeeee;
+
+	/* 语义文字色：浅色下比 --ok/--warn/--danger 更深，保证小字对比度 */
+	--ok-text: #14724e;
+	--warn-text: #8a4b0f;
+	--danger-text: #b8322a;
+
+	--shadow-out: 0 3px 12px rgba(var(--accent-rgb), 0.12);
+	--shadow-hover: 0 10px 24px rgba(var(--accent-rgb), 0.2);
+	--nav-bg: rgba(var(--bg-rgb), 0.8);
+	--glass-bg: var(--nav-bg);
+	--glass-blur: blur(10px);
+	--glass-border: var(--border);
+
+	/* 实心强调面与按钮上的文字：深色主题的 accent 更亮，不能直接用白字 */
+	--accent-solid: var(--accent);
+	/* 查词卡的底色：浅色主题用 accent-deep，白字才能达到正文对比度 */
+	--accent-card: var(--accent-deep);
+	--accent-on: #ffffff;
+	--accent-on-soft: rgba(255, 255, 255, 0.9);
+	--accent-on-line: rgba(255, 255, 255, 0.35);
+	--accent-on-chip: rgba(255, 255, 255, 0.18);
+	--accent-on-link: rgba(255, 255, 255, 0.8);
+	--on-accent: #ffffff;
+}
+
+html.green{
+	--accent: #0ea472;
+	--accent-dark: #07764f;
+	--accent-deep: #055c40;
+	--accent-light: #e2f8ef;
+	--accent-soft: #effbf6;
+	--accent-rgb: 14, 164, 114;
+	--bg: #f7fdfa;
+	--bg-rgb: 247, 253, 250;
+	--card: #ffffff;
+	--border: #cdeee0;
+	--text: #375a4e;
+	--text-strong: #123528;
+}
+
+html.pink{
+	--accent: #d24673;
+	--accent-dark: #a83058;
+	--accent-deep: #8c2749;
+	--accent-light: #fbe6ed;
+	--accent-soft: #fdf2f6;
+	--accent-rgb: 210, 70, 115;
+	--bg: #fdf7f9;
+	--bg-rgb: 253, 247, 249;
+	--card: #ffffff;
+	--border: #f0d5de;
+	--text: #574250;
+	--text-strong: #38202b;
+}
+
+html.black{
+	--accent: #17181c;
+	--accent-dark: #0d0e11;
+	--accent-deep: #050506;
+	--accent-light: #e7e8ea;
+	--accent-soft: #f3f3f4;
+	--accent-rgb: 23, 24, 28;
+	--bg: #f3f3f4;
+	--bg-rgb: 243, 243, 244;
+	--card: #ffffff;
+	--border: #d9dade;
+	--text: #46484e;
+	--text-strong: #141518;
+}
+
+html.dark{
+	--accent: #63aadd;
+	--accent-dark: #7db9e4;
+	--accent-deep: #9cc7e8;
+	--accent-light: #1d3346;
+	--accent-soft: #16242f;
+	--accent-rgb: 99, 170, 221;
+
+	--bg: #0d151d;
+	--bg-rgb: 13, 21, 29;
+	--card: #131e27;
+	--border: #223444;
+	--text: #a3bacd;
+	--text-strong: #d3e2ee;
+	--ok: #3ecf93;
+	--warn: #f5b04e;
+	--danger: #f07c72;
+	--ok-bg: #122a1f;
+	--warn-bg: #2b2012;
+	--danger-bg: #2c1613;
+	--ok-text: var(--ok);
+	--warn-text: var(--warn);
+	--danger-text: var(--danger);
+	--shadow-out: 0 3px 14px rgba(0, 0, 0, 0.5);
+	--shadow-hover: 0 10px 26px rgba(0, 0, 0, 0.6);
+
+	--accent-solid: #2c6f9e;
+	--accent-card: var(--accent-solid);
+	--on-accent: var(--bg);
+}
+
+html.dark.green{
+	--accent: #34d399;
+	--accent-dark: #5ee0b0;
+	--accent-deep: #8cecc6;
+	--accent-light: #0f2b23;
+	--accent-soft: #0a1b16;
+	--accent-rgb: 52, 211, 153;
+	--bg: #06120e;
+	--bg-rgb: 6, 18, 14;
+	--card: #0e1d18;
+	--border: #1d322b;
+	--text: #9fc0b3;
+	--text-strong: #d4eae1;
+	--accent-solid: #07764f;
+}
+
+html.dark.pink{
+	--accent: #e2608a;
+	--accent-dark: #ea7f9f;
+	--accent-deep: #f19cb6;
+	--accent-light: #3a1c26;
+	--accent-soft: #26101a;
+	--accent-rgb: 226, 96, 138;
+	--bg: #150a0f;
+	--bg-rgb: 21, 10, 15;
+	--card: #1f1016;
+	--border: #3a1d28;
+	--text: #c0a2ac;
+	--text-strong: #e6d2d8;
+	--accent-solid: #a83058;
+}
+
+html.dark.black{
+	--accent: #e8e9ec;
+	--accent-dark: #f5f6f7;
+	--accent-deep: #ffffff;
+	--accent-light: #242529;
+	--accent-soft: #191a1d;
+	--accent-rgb: 232, 233, 236;
+	--bg: #070708;
+	--bg-rgb: 7, 7, 8;
+	--card: #111113;
+	--border: #28282c;
+	--text: #b0b1b6;
+	--text-strong: #f0f0f2;
+	--accent-solid: var(--accent);
+	--accent-on: #070708;
+	--accent-on-soft: rgba(7, 7, 8, 0.9);
+	--accent-on-line: rgba(7, 7, 8, 0.35);
+	--accent-on-chip: rgba(7, 7, 8, 0.18);
+	--accent-on-link: rgba(7, 7, 8, 0.8);
+}

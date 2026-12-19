@@ -1,4 +1,4 @@
-dic_row = [
+export const kaoyanRows = [
     {
       "序号": 1,
       "词频": 86015,

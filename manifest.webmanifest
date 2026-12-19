@@ -1,17 +1,44 @@
 {
-    "name": "5500 考研单词查询",
-    "short_name": "考研5500",
-    "start_url": "./index.html",
-    "display": "standalone",
-    "background_color": "#f7fafc",
-    "theme_color": "#4696d2",
-    "lang": "zh-CN",
-    "icons": [
-      {
-        "src": "./icon.png",
-        "sizes": "192x192",
-        "type": "image/png"
-      }
-    ]
-  }
-  
+  "name": "英语词库 · 考研 5500 / 高考 3500",
+  "short_name": "英语词库",
+  "description": "考研 5500 与高考 3500 双词库查词、联想、随机测验与朗读。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7fafc",
+  "theme_color": "#4696d2",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "查词",
+      "short_name": "查词",
+      "url": "./?view=lookup",
+      "icons": [
+        {
+          "src": "./icon.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "随机测验",
+      "short_name": "测验",
+      "url": "./?view=quiz",
+      "icons": [
+        {
+          "src": "./icon.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
