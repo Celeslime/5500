@@ -362,9 +362,8 @@ kbd {
 .quiz-stat { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--accent-soft); font-size: 0.76rem; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 #quizCount { background: var(--accent-light); color: var(--accent-deep); font-weight: 700; }
 .quiz-options { display: grid; gap: 10px; margin-top: 14px; }
- /* 选项与答题后的操作卡共用同一行外壳和最小行高。 */
-.quiz-option-row,
-.quiz-action {
+ /* 选项行的共同外壳与最小行高。 */
+.quiz-option-row {
 	display: flex; align-items: center; width: 100%;
 	min-height: 3.5rem;
 	border: 1px solid var(--border); border-radius: 16px; background: var(--card);
@@ -372,16 +371,33 @@ kbd {
 	box-shadow: var(--shadow-out);
 	transition: border-color 0.16s, background 0.16s, transform 0.16s, box-shadow 0.16s;
 }
-.quiz-option-row:hover:not(.is-answered),
-.quiz-action:hover { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); box-shadow: var(--shadow-hover); }
-.quiz-option-row:active:not(.is-answered),
-.quiz-action:active { transform: translateY(0); }
+.quiz-option-row:hover:not(.is-answered) { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); box-shadow: var(--shadow-hover); }
+.quiz-option-row:active:not(.is-answered) { transform: translateY(0); }
 .quiz-option {
 	display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0;
 	padding: 13px 4px 13px 14px; border: 0; border-radius: 16px 0 0 16px;
 	background: transparent; color: inherit; font: inherit; font-size: 1.02rem; text-align: left;
 }
-.quiz-option-row--giveup .quiz-option { padding-right: 14px; border-radius: 16px; }
+/* 第五行是独立的上一题 / 下一题双栏；它有自己的 .quiz-footer 语义，不再借用主选项外壳。 */
+.quiz-footer {
+	display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+	width: 100%;
+}
+.quiz-footer__button {
+	display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 3.5rem;
+	padding: 13px 14px; border: 1px solid var(--border); border-radius: 16px;
+	background: var(--card); color: var(--text-strong); font: inherit; font-size: 1.02rem; text-align: left;
+	box-shadow: var(--shadow-out);
+	transition: border-color 0.16s, background 0.16s, transform 0.16s, box-shadow 0.16s;
+}
+.quiz-footer__button:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); box-shadow: var(--shadow-hover); }
+.quiz-footer__button:active:not(:disabled) { transform: translateY(0); }
+.quiz-footer__button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.quiz-footer__button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+.quiz-footer__icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-deep); font-size: 0.78rem; font-weight: 700; line-height: 1; }
+.quiz-footer__icon svg { display: block; width: 18px; height: 18px; }
+.quiz-footer__content { display: flex; flex-direction: row; align-items: baseline; gap: 8px; flex: 1; min-width: 0; text-align: left; }
+.quiz-footer__label { flex: 0 1 auto; min-width: 0; font-weight: 700; color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 主选项获得键盘焦点时，让焦点环包住整行（包括右侧星标），避免在星标前生硬截断。 */
 .quiz-option:focus-visible { outline: none; }
 .quiz-option-row:has(.quiz-option:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -399,9 +415,6 @@ kbd {
 .quiz-option__content { display: flex; flex-direction: row; align-items: baseline; gap: 8px; flex: 1; min-width: 0; text-align: left; }
 .quiz-option__word { flex: 0 1 auto; min-width: 0; font-weight: 700; color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .quiz-option__meaning { flex: 1 1 0; min-width: 0; font-size: 0.82rem; line-height: 1.55; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.quiz-action__icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: 9px; background: var(--accent-light); color: var(--accent-deep); }
-.quiz-action__copy { display: flex; flex-direction: row; align-items: baseline; gap: 8px; flex: 1; min-width: 0; text-align: left; }
-.quiz-action__label { flex: 0 1 auto; min-width: 0; font-weight: 700; color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .quiz-option__mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; visibility: hidden; }
 .quiz-option__mark svg { width: 22px; height: 22px; }
 .quiz-option-row.is-answered .quiz-option { cursor: default; }
@@ -415,22 +428,6 @@ kbd {
 .quiz-option-row.is-wrong .quiz-option__mark { visibility: visible; color: var(--danger); }
 .quiz-option-row.is-jumpable .quiz-option { cursor: pointer; }
 .quiz-option-row.is-jumpable:hover { transform: translateY(-1px); box-shadow: var(--shadow-hover); }
-.quiz-option--giveup .quiz-option__letter { background: var(--accent-soft); color: var(--accent-deep); }
-.quiz-option--giveup .quiz-option__letter svg { display: block; width: 18px; height: 18px; }
-
-/* 作答后两张并列操作卡：左=收藏/取消收藏，右=下一题。
-   两张卡沿用选项行的外壳、内边距、字号和徽章尺寸；窄屏仍保持左右并列。 */
-.quiz-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
-.quiz-action { gap: 10px; padding: 13px 14px; }
-.quiz-action__icon svg { width: 18px; height: 18px; }
-.quiz-action__key {
-	display: inline-grid; place-items: center; flex: none;
-	width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px;
-	background: transparent; color: var(--accent-dark); box-shadow: inset 0 0 0 1.2833px currentColor;
-	font: inherit; font-size: 0.72rem; font-weight: 700; line-height: 1;
-}
-/* 箭头 2.2 的 stroke-width 经 24→14 viewBox 缩放后约 1.283px；CSS border 会被设备像素取整（这里只剩 1.14286px），所以用同宽的 inset 阴影绘制键帽描边。 */
-.quiz-action__key svg { display: block; width: 14px; height: 14px; }
 
 /* ---------- 作答后选项与收藏夹词条共用的简略词卡：跟随鼠标 ---------- */
 .word-preview {
@@ -529,8 +526,10 @@ kbd {
 	.favorites-head__actions { width: 100%; justify-content: space-between; }
 	.favorites-empty { padding: 28px 18px; }
 }
-@media (max-width: 420px) {
-	.quiz-action__key { display: none; }
+@media (max-width: 440px) {
+	/* 窄屏排成两列两行，避免较长的置信区间把“覆盖度”单独挤到下一行。 */
+	.quiz-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.quiz-stat { justify-content: center; }
 }
 @media (max-width: 380px) {
 	.brand__sub { display: none; }
@@ -542,6 +541,8 @@ kbd {
 @media (max-width: 350px) {
 	.brand__text { display: none; }
 	.app-header { gap: 4px; }
+	.quiz-stats { gap: 4px; }
+	.quiz-stat { padding: 4px 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

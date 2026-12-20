@@ -1,5 +1,5 @@
 import { buildQuizChoices } from "./word-utils.js";
-import { drawRandomWord } from "./random-pool.js";
+import { drawRandomWord, getQuizCoverage } from "./random-pool.js";
 import { createWordCard } from "./word-card.js";
 import { addFavorite, isFavorite, onFavoritesChange, removeFavorite, toggleFavorite } from "./favorites.js";
 import {
@@ -10,16 +10,17 @@ import {
 	toggleSpeech
 } from "./speech.js";
 import { playSoundEffect } from "./sound-effects.js";
-import { recordQuizAttempt } from "./quiz-progress.js";
+import { onQuizProgressChange, recordQuizAttempt } from "./quiz-progress.js";
+import { getMasteryInterval } from "./quiz-stats.js";
 
 const ICON_CORRECT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.4 2.5 2.5 4.6-5.6"></path></svg>';
 const ICON_WRONG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m9 9 6 6"></path><path d="m15 9-6 6"></path></svg>';
 const ICON_STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>';
 const ICON_STAR_FILLED = ICON_STAR.replace('fill="none"', 'fill="currentColor"');
-const ICON_ARROW_LEFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>';
-const ICON_ARROW_RIGHT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>';
 // Lucide circle-arrow-right（ISC）：下一题不再沿用收藏用的星形图标。
 const ICON_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m12 16 4-4-4-4"></path><path d="M8 12h8"></path></svg>';
+// Lucide circle-arrow-left（ISC）：与下一题组成方向一致的上一题图标。
+const ICON_PREVIOUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m12 8-4 4 4 4"></path><path d="M16 12H8"></path></svg>';
 const CORRECT_ADVANCE_DELAY = 800;
 
 export function createQuizView({ root, bank, isActive, onToast, onNavigateWord, wordPreview }) {
@@ -27,9 +28,9 @@ export function createQuizView({ root, bank, isActive, onToast, onNavigateWord, 
 	const countLabel = root.querySelector("#quizCount");
 	const accuracyLabel = root.querySelector("#quizAcc");
 	const masteryLabel = root.querySelector("#quizMaster");
+	const coverageLabel = root.querySelector("#quizCoverage");
 	const cardMount = root.querySelector("#quizCardMount");
 	const optionsRoot = root.querySelector("#quizOptions");
-	const actionsRoot = root.querySelector("#quizActions");
 	const announcement = root.querySelector("#quizAnnouncement");
 
 	const card = createWordCard("quiz");
@@ -48,17 +49,31 @@ export function createQuizView({ root, bank, isActive, onToast, onNavigateWord, 
 	let focusedOptionRow = null;
 	let pointerPosition = null;
 	let quizActive = false;
+	// 只保留上一题与当前题两个状态：回看上一题时不重新抽题、不重复记分，也不保存更早的记录。
+	const quizHistory = [];
+	let historyIndex = -1;
+	// 第五行始终是两个固定槽位：左槽在作答前是“上一题”，作答后切换为“收藏 / 取消收藏”；右槽负责“下一题”。
+	const footerButtons = { left: null, right: null };
+
+	function currentEntry() {
+		return historyIndex >= 0 ? quizHistory[historyIndex] : null;
+	}
 
 	function updateStats() {
-		countLabel.textContent = `第 ${quizCount} 题`;
+		const entry = currentEntry();
+		countLabel.textContent = `第 ${entry ? entry.number : quizCount} 题`;
+		coverageLabel.textContent = `覆盖度 ${Math.round(getQuizCoverage(currentBank.id) * 100)}%`;
 		if (quizTotal === 0) {
 			accuracyLabel.textContent = "正确率 --";
 			masteryLabel.textContent = "掌握 --";
+			masteryLabel.title = "答完题目后，显示按正确率和已答题数估算的已掌握词数（95% Wilson 置信区间）";
 			return;
 		}
 		const rate = quizCorrect / quizTotal;
 		accuracyLabel.textContent = `正确率 ${Math.round(rate * 100)}%`;
-		masteryLabel.textContent = `掌握 ${Math.round(rate * currentBank.total)}`;
+		const mastery = getMasteryInterval(quizCorrect, quizTotal, currentBank.total);
+		masteryLabel.textContent = `掌握 ${mastery.estimate}±${mastery.margin}`;
+		masteryLabel.title = `已答 ${quizTotal} 题，答对 ${quizCorrect} 题；按 Wilson 95% 置信区间（中点 ± 半宽）估算词库中的已掌握词数`;
 	}
 
 	function hidePreview() {
@@ -135,10 +150,9 @@ export function createQuizView({ root, bank, isActive, onToast, onNavigateWord, 
 		speakSequence([{ text: quizAnswer, lang: "en-US", rate: 0.9 }]);
 	}
 
-	function hideAnswerActions() {
+	function clearAnswerState() {
 		stopAutoNext();
 		quizResult = null;
-		actionsRoot.hidden = true;
 		announcement.textContent = "";
 		hidePreview();
 	}
@@ -150,11 +164,14 @@ export function createQuizView({ root, bank, isActive, onToast, onNavigateWord, 
 	}
 
 	function canAutoNext() {
-		return quizLocked && quizResult === "success" && Boolean(quizAnswer) && !isFavorite(currentBank.id, quizAnswer);
+		const entry = currentEntry();
+		return quizLocked && quizResult === "success" && Boolean(quizAnswer)
+			&& historyIndex === quizHistory.length - 1 && Boolean(entry) && !entry.autoNextDismissed
+			&& !isFavorite(currentBank.id, quizAnswer);
 	}
 
 	/** 答对且未收藏时停留片刻再出下一题；已收藏的答对题不自动跳。
-	 *  不读取 :hover / 焦点来判断暂停，操作卡片隐藏后会残留过期的 :hover 状态。 */
+	 *  不读取 :hover / 焦点来判断暂停，第五行按钮切换后会残留过期的 :hover 状态。 */
 	function scheduleAutoNext() {
 		stopAutoNext();
 		if (!canAutoNext()) return;
@@ -164,74 +181,134 @@ export function createQuizView({ root, bank, isActive, onToast, onNavigateWord, 
 		}, CORRECT_ADVANCE_DELAY);
 	}
 
-	function syncAnswerActions() {
-		if (!quizLocked || !quizAnswer) return;
-		const favorite = isFavorite(currentBank.id, quizAnswer);
-		// 每张卡只保留一个主动作文案；左键切换收藏状态，右键直接进入下一题并保留原收藏状态。
-		favoriteAction.label.textContent = favorite ? "取消收藏" : "收藏";
-		skipAction.label.textContent = "下一题";
-		favoriteAction.button.setAttribute("aria-label", `${favorite ? "取消收藏" : "收藏"}，下一题（←）`);
-		favoriteAction.button.title = `${favorite ? "取消收藏" : "收藏"}，下一题（←）`;
-		skipAction.button.setAttribute("aria-label", favorite ? "下一题（保留收藏）（→）" : "下一题（不收藏）（→）");
-		skipAction.button.title = favorite ? "下一题（保留收藏）（→）" : "下一题（不收藏）（→）";
-		// 未收藏用空心星，已收藏（按钮显示“取消收藏”）用实心星。
-		favoriteAction.icon.innerHTML = favorite ? ICON_STAR_FILLED : ICON_STAR;
-		favoriteAction.button.classList.toggle("is-favorite", favorite);
-	}
-
-	function advanceWithFavoriteToggle(toggleFavorite) {
-		if (!quizLocked || !quizAnswer) return;
-		const word = quizAnswer;
-		const favorite = isFavorite(currentBank.id, word);
-		if (toggleFavorite) {
-			if (favorite) {
-				removeFavorite(currentBank.id, word);
-				onToast(`已取消收藏：${word}`);
-			} else {
-				addFavorite(currentBank.id, word);
-				onToast(`已收藏：${word}`);
-			}
+	function advanceAfterAnswer() {
+		// 回看时“下一题”先沿历史向前；已在最新一题时才抽取新题。
+		if (historyIndex < quizHistory.length - 1) {
+			navigateHistory(1, { focus: isActive() });
+			return;
 		}
 		randQuiz({ focus: isActive() });
 	}
 
-	function createAnswerAction({ modifier, shortcut, icon, keyIcon }) {
-		const button = document.createElement("button");
-		button.type = "button";
-		button.className = `quiz-action quiz-action--${modifier}`;
-		button.setAttribute("aria-keyshortcuts", shortcut);
-		const iconSlot = document.createElement("span");
-		iconSlot.className = "quiz-action__icon";
-		iconSlot.setAttribute("aria-hidden", "true");
-		iconSlot.innerHTML = icon;
-		const copy = document.createElement("span");
-		copy.className = "quiz-action__copy";
-		const label = document.createElement("span");
-		label.className = "quiz-action__label";
-		copy.append(label);
-		const key = document.createElement("kbd");
-		key.className = "quiz-action__key";
-		key.setAttribute("aria-hidden", "true");
-		key.innerHTML = keyIcon;
-		button.append(iconSlot, copy, key);
-		return { button, label, icon: iconSlot };
+	function toggleFavoriteAndAdvance() {
+		if (!quizLocked || !quizAnswer) return;
+		const word = quizAnswer;
+		if (isFavorite(currentBank.id, word)) {
+			removeFavorite(currentBank.id, word);
+			onToast(`已取消收藏：${word}`);
+		} else {
+			addFavorite(currentBank.id, word);
+			onToast(`已收藏：${word}`);
+		}
+		advanceAfterAnswer();
 	}
 
-	function showAnswerActions(result) {
+	function syncFooterControls() {
+		const { left, right } = footerButtons;
+		if (!left || !right) return;
+		right.disabled = false;
+		right.setAttribute("aria-keyshortcuts", "ArrowRight");
+		left.setAttribute("aria-keyshortcuts", "ArrowLeft");
+		if (quizLocked && quizAnswer) {
+			const favorite = isFavorite(currentBank.id, quizAnswer);
+			const favoriteLabel = favorite ? "取消收藏" : "收藏";
+			// 作答后，同一个左槽从“上一题”切为“收藏 / 取消收藏”；右槽始终是“下一题”。
+			left.disabled = false;
+			left.querySelector(".quiz-footer__icon").innerHTML = favorite ? ICON_STAR_FILLED : ICON_STAR;
+			left.querySelector(".quiz-footer__label").textContent = favoriteLabel;
+			left.setAttribute("aria-label", `${favoriteLabel}，下一题（←）`);
+			left.title = `${favoriteLabel}，下一题（←）`;
+			const reviewing = historyIndex < quizHistory.length - 1;
+			const nextLabel = reviewing ? "下一题：查看较新的题目" : favorite ? "下一题（保留收藏）（→）" : "下一题（不收藏）（→）";
+			right.setAttribute("aria-label", nextLabel);
+			right.title = nextLabel;
+			return;
+		}
+		const canGoPrevious = historyIndex > 0;
+		left.disabled = !canGoPrevious;
+		left.querySelector(".quiz-footer__icon").innerHTML = ICON_PREVIOUS;
+		left.querySelector(".quiz-footer__label").textContent = "上一题";
+		left.setAttribute("aria-label", canGoPrevious ? "上一题（←）：查看上一次答完的状态" : "上一题：还没有上一题");
+		left.title = canGoPrevious ? "查看上一次答完的状态（←）" : "还没有上一题";
+		right.setAttribute("aria-label", "下一题（→）：放弃本题并显示答案");
+		right.title = "放弃本题并显示答案（→）";
+	}
+
+	function navigateHistory(offset, { focus = false } = {}) {
+		const nextIndex = historyIndex + offset;
+		if (nextIndex < 0 || nextIndex >= quizHistory.length) return;
+		if (offset < 0) {
+			stopAutoNext();
+			const entry = currentEntry();
+			// 用户主动翻看历史后，回到这一题也不再自动跳走。
+			if (entry && entry.result === "success") entry.autoNextDismissed = true;
+		}
+		renderHistoryEntry(nextIndex);
+		if (!focus || !isActive()) return;
+		const entry = quizHistory[nextIndex];
+		if (!entry.result) {
+			const firstOption = optionsRoot.querySelector(".quiz-option-row .quiz-option");
+			if (firstOption) firstOption.focus({ preventScroll: true });
+		} else if (offset < 0 && footerButtons.left && !footerButtons.left.disabled) {
+			footerButtons.left.focus({ preventScroll: true });
+		} else if (footerButtons.right) {
+			footerButtons.right.focus({ preventScroll: true });
+		}
+	}
+
+	/** 点击和方向键都只激活同一个槽位；按钮当前显示什么，就执行什么。 */
+	function runFooterAction(slot) {
+		const button = footerButtons[slot];
+		if (!button || button.disabled) return;
+		if (slot === "left") {
+			if (quizLocked && quizAnswer) toggleFavoriteAndAdvance();
+			else navigateHistory(-1, { focus: isActive() });
+			return;
+		}
+		if (historyIndex < quizHistory.length - 1) {
+			navigateHistory(1, { focus: isActive() });
+			return;
+		}
+		if (!quizLocked) {
+			giveUpPick();
+			return;
+		}
+		advanceAfterAnswer();
+	}
+
+	function showAnswerState(result, { scroll = true } = {}) {
 		stopAutoNext();
 		quizResult = result;
-		syncAnswerActions();
-		actionsRoot.hidden = false;
+		syncFooterControls();
 		const title = result === "success" ? "回答正确" : result === "fail" ? "回答错误" : "已放弃本题";
 		announcement.textContent = `${title}。正确答案是 ${quizAnswer}。`;
-		actionsRoot.scrollIntoView({ behavior: "smooth", block: "nearest" });
+		if (scroll && footerButtons.right) footerButtons.right.scrollIntoView({ behavior: "smooth", block: "nearest" });
 	}
 
-const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "ArrowLeft", icon: ICON_STAR, keyIcon: ICON_ARROW_LEFT });
-	const skipAction = createAnswerAction({ modifier: "skip", shortcut: "ArrowRight", icon: ICON_NEXT, keyIcon: ICON_ARROW_RIGHT });
-	actionsRoot.append(favoriteAction.button, skipAction.button);
-	skipAction.button.addEventListener("click", () => advanceWithFavoriteToggle(false));
-	favoriteAction.button.addEventListener("click", () => advanceWithFavoriteToggle(true));
+	function renderHistoryEntry(index) {
+		const entry = quizHistory[index];
+		if (!entry) return;
+		stopAutoNext();
+		clearPreviewState();
+		historyIndex = index;
+		quizAnswer = entry.answer;
+		quizLocked = Boolean(entry.result);
+		quizResult = entry.result;
+		const wordEntry = currentBank.wordMap.get(entry.answer);
+		if (wordEntry) card.setPrompt(wordEntry, currentBank);
+		renderOptions(entry.choices);
+		if (entry.result) {
+			markOptions(entry.wrongWord);
+			syncFavoriteIndicators();
+			showAnswerState(entry.result, { scroll: false });
+			if (entry.result !== "success") enableJump();
+		} else {
+			clearAnswerState();
+			syncFavoriteIndicators();
+		}
+		updateStats();
+		syncFooterControls();
+	}
 
 	function createOptionFavorite(word) {
 		const favorite = document.createElement("button");
@@ -258,7 +335,7 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 		const revealState = quizLocked && isFavorite(currentBank.id, quizAnswer);
 		card.setFavoriteState(revealState);
 		syncOptionFavorites();
-		syncAnswerActions();
+		syncFooterControls();
 	}
 
 	function toggleOptionFavorite(word) {
@@ -314,29 +391,36 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 			optionsRoot.append(row);
 			bindOptionPreview(row);
 		}
-		const giveUpRow = document.createElement("div");
-		giveUpRow.className = "quiz-option-row quiz-option-row--giveup";
-		const giveUp = document.createElement("button");
-		giveUp.type = "button";
-		giveUp.className = "quiz-option quiz-option--giveup";
-		const giveUpLetter = document.createElement("span");
-		giveUpLetter.className = "quiz-option__letter";
-		giveUpLetter.setAttribute("aria-hidden", "true");
-		giveUpLetter.innerHTML = ICON_NEXT;
-		const giveUpContent = document.createElement("span");
-		giveUpContent.className = "quiz-option__content";
-		const giveUpLabel = document.createElement("span");
-		giveUpLabel.className = "quiz-option__word";
-		giveUpLabel.textContent = "下一题";
-		giveUpContent.append(giveUpLabel);
-		giveUp.append(giveUpLetter, giveUpContent);
-		giveUpRow.append(giveUp);
-		optionsRoot.append(giveUpRow);
+		const footer = document.createElement("div");
+		footer.className = "quiz-footer";
+		const createFooterButton = (slot, icon, labelText) => {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "quiz-footer__button";
+			button.dataset.footerSlot = slot;
+			const iconBadge = document.createElement("span");
+			iconBadge.className = "quiz-footer__icon";
+			iconBadge.setAttribute("aria-hidden", "true");
+			iconBadge.innerHTML = icon;
+			const content = document.createElement("span");
+			content.className = "quiz-footer__content";
+			const label = document.createElement("span");
+			label.className = "quiz-footer__label";
+			label.textContent = labelText;
+			content.append(label);
+			button.append(iconBadge, content);
+			return button;
+		};
+		footerButtons.left = createFooterButton("left", ICON_PREVIOUS, "上一题");
+		footerButtons.right = createFooterButton("right", ICON_NEXT, "下一题");
+		footer.append(footerButtons.left, footerButtons.right);
+		optionsRoot.append(footer);
 		syncOptionFavorites();
+		syncFooterControls();
 	}
 
 	function markOptions(wrongWord = null) {
-		for (const row of optionsRoot.querySelectorAll(".quiz-option-row:not(.quiz-option-row--giveup)")) {
+		for (const row of optionsRoot.querySelectorAll(".quiz-option-row")) {
 			const option = row.querySelector(".quiz-option");
 			if (!option) continue;
 			option.disabled = true;
@@ -353,15 +437,11 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 				if (mark) mark.innerHTML = ICON_WRONG;
 			}
 		}
-		const giveUpRow = optionsRoot.querySelector(".quiz-option-row--giveup");
-		if (!giveUpRow) return;
-		const giveUp = giveUpRow.querySelector(".quiz-option--giveup");
-		if (giveUp) giveUp.disabled = true;
-		giveUpRow.hidden = true;
+		syncFooterControls();
 	}
 
 	function enableJump() {
-		for (const row of optionsRoot.querySelectorAll(".quiz-option-row:not(.quiz-option-row--giveup)")) {
+		for (const row of optionsRoot.querySelectorAll(".quiz-option-row")) {
 			const option = row.querySelector(".quiz-option");
 			if (!option) continue;
 			option.disabled = false;
@@ -371,34 +451,46 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 
 	function pick(word) {
 		if (quizLocked) return;
+		const entry = currentEntry();
+		if (!entry || historyIndex !== quizHistory.length - 1) return;
 		quizLocked = true;
+		entry.result = word === quizAnswer ? "success" : "fail";
+		entry.wrongWord = entry.result === "fail" ? word : null;
+		entry.autoNextDismissed = false;
 		quizTotal += 1;
-		const isCorrect = word === quizAnswer;
+		const isCorrect = entry.result === "success";
 		if (isCorrect) quizCorrect += 1;
 		recordQuizAttempt(currentBank.id, quizAnswer, { correct: isCorrect });
 		markOptions(isCorrect ? null : word);
 		syncFavoriteIndicators();
-		showAnswerActions(isCorrect ? "success" : "fail");
+		showAnswerState(isCorrect ? "success" : "fail");
 		playSoundEffect(isCorrect ? "correct" : "wrong");
 		speakCorrectOption();
 		updateStats();
 		if (!isCorrect) enableJump();
 		else scheduleAutoNext();
+		syncFooterControls();
 		syncPreview();
 	}
 
 	function giveUpPick() {
 		if (quizLocked) return;
+		const entry = currentEntry();
+		if (!entry || historyIndex !== quizHistory.length - 1) return;
 		quizLocked = true;
+		entry.result = "giveup";
+		entry.wrongWord = null;
+		entry.autoNextDismissed = false;
 		quizTotal += 1;
 		recordQuizAttempt(currentBank.id, quizAnswer, { correct: false });
 		markOptions(null);
 		syncFavoriteIndicators();
-		showAnswerActions("giveup");
+		showAnswerState("giveup");
 		playSoundEffect("give-up");
 		speakCorrectOption();
 		updateStats();
 		enableJump();
+		syncFooterControls();
 		syncPreview();
 	}
 
@@ -408,11 +500,22 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 		quizAnswer = answer;
 		quizCount += 1;
 		quizLocked = false;
+		const historyEntry = {
+			number: quizCount,
+			answer,
+			choices: buildQuizChoices(currentBank, answer),
+			result: null,
+			wrongWord: null,
+			autoNextDismissed: false
+		};
+		if (quizHistory.length >= 2) quizHistory.shift();
+		quizHistory.push(historyEntry);
+		historyIndex = quizHistory.length - 1;
 		const entry = currentBank.wordMap.get(answer);
 		if (entry) card.setPrompt(entry, currentBank);
-		renderOptions(buildQuizChoices(currentBank, answer));
+		renderOptions(historyEntry.choices);
 		syncFavoriteIndicators();
-		hideAnswerActions();
+		clearAnswerState();
 		updateStats();
 		if (quizActive) playSoundEffect("new-question");
 		if (focus && isActive()) {
@@ -429,7 +532,11 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 		quizTotal = 0;
 		quizAnswer = null;
 		quizLocked = false;
-		hideAnswerActions();
+		quizHistory.length = 0;
+		historyIndex = -1;
+		footerButtons.left = null;
+		footerButtons.right = null;
+		clearAnswerState();
 		updateStats();
 		randQuiz();
 	}
@@ -462,6 +569,7 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 
 	onFavoritesChange(() => {
 		syncFavoriteIndicators();
+		updateStats();
 		if (quizLocked && quizResult === "success" && quizAnswer && isFavorite(currentBank.id, quizAnswer)) stopAutoNext();
 	});
 
@@ -471,9 +579,9 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 			toggleOptionFavorite(favoriteButton.dataset.word);
 			return;
 		}
-		const giveUp = event.target.closest(".quiz-option--giveup");
-		if (giveUp) {
-			if (!quizLocked) giveUpPick();
+		const footerButton = event.target.closest(".quiz-footer__button");
+		if (footerButton) {
+			runFooterAction(footerButton.dataset.footerSlot);
 			return;
 		}
 		const option = event.target.closest(".quiz-option");
@@ -490,7 +598,7 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 	optionsRoot.addEventListener("focusin", (event) => {
 		const target = event.target;
 		if (!(target instanceof Element)) return;
-		const row = target.closest(".quiz-option-row:not(.quiz-option-row--giveup)");
+		const row = target.closest(".quiz-option-row");
 		if (!row || !optionsRoot.contains(row)) return;
 		if (!target.matches(":focus-visible")) return;
 		focusedOptionRow = row;
@@ -517,14 +625,21 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 	window.addEventListener("keydown", (event) => {
 		if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
 		if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-		if (!isActive() || !quizLocked || actionsRoot.hidden) return;
+		if (!isActive()) return;
 		const target = event.target;
 		if (target instanceof Element && target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='dialog']")) return;
 		if (document.querySelector("#settingsMenu:not([hidden])")) return;
+		const slot = event.key === "ArrowLeft" ? "left" : "right";
+		if (!footerButtons[slot] || footerButtons[slot].disabled) return;
 		event.preventDefault();
-		advanceWithFavoriteToggle(event.key === "ArrowLeft");
+		runFooterAction(slot);
 	});
 
+	onQuizProgressChange(updateStats);
+	window.addEventListener("focus", updateStats);
+	document.addEventListener("visibilitychange", () => {
+		if (!document.hidden) updateStats();
+	});
 	setBank(bank);
 
 	/** 离开测验时暂停待执行的自动跳题；返回时如果仍停留在正确结果，重新给足停留时间。 */
@@ -532,6 +647,7 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 		const wasActive = quizActive;
 		quizActive = active;
 		if (active) {
+			updateStats();
 			if (!wasActive && !quizLocked) playSoundEffect("new-question");
 			if (canAutoNext()) scheduleAutoNext();
 		} else {

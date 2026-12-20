@@ -1,7 +1,7 @@
 /* 随机抽取池：当前词库的基础单词 + 当前词库中已收藏的单词。 */
 import { getBank } from "./dictionaries.js";
 import { getFavorites, isFavorite } from "./favorites.js";
-import { getWordQuizAge, isWordCoolingDown } from "./quiz-progress.js";
+import { QUIZ_MAX_WAIT_DAYS, getWordQuizAge, isWordCoolingDown } from "./quiz-progress.js";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -24,6 +24,23 @@ export function buildWordDrawPool(bankId) {
 export function getWordDrawWeightDays(bankId, word, now = Date.now()) {
 	const ageDays = getWordQuizAge(bankId, word, now) / MS_PER_DAY;
 	return ageDays * (isFavorite(bankId, word) ? 2 : 1);
+}
+
+/**
+ * 词库覆盖度（0..1）：词库中“已收藏或近 30 天内答对过”的单词占比。
+ * 等价于 1 − 当前词库中“未收藏且等待权重为 30 天”的单词数 ÷ 词库总词数。
+ * 从未答对过的词按 30 天计；收藏词始终计入覆盖，也仍在分母的总词数里。
+ */
+export function getQuizCoverage(bankId, now = Date.now()) {
+	const bank = getBank(bankId);
+	const total = bank.words.length;
+	if (total === 0) return 0;
+	const maxAge = QUIZ_MAX_WAIT_DAYS * MS_PER_DAY;
+	let uncoveredCount = 0;
+	for (const word of bank.words) {
+		if (!isFavorite(bankId, word) && getWordQuizAge(bankId, word, now) >= maxAge) uncoveredCount += 1;
+	}
+	return 1 - uncoveredCount / total;
 }
 
 /**

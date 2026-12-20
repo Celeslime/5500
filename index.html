@@ -159,12 +159,12 @@
 					<div id="quizStats" class="quiz-stats" aria-label="测验统计">
 						<span id="quizCount" class="quiz-stat">第 0 题</span>
 						<span id="quizAcc" class="quiz-stat">正确率 --</span>
-						<span id="quizMaster" class="quiz-stat">掌握 --</span>
+						<span id="quizMaster" class="quiz-stat" title="答完题目后，显示按正确率和已答题数估算的已掌握词数（95% Wilson 置信区间）">掌握 --</span>
+						<span id="quizCoverage" class="quiz-stat" title="覆盖度 = 词库中已收藏或近 30 天内答对过的单词占比；收藏词始终计入，未答对过按 30 天计">覆盖度 0%</span>
 					</div>
 				</header>
 				<div id="quizCardMount"></div>
 				<div id="quizOptions" class="quiz-options"></div>
-				<div id="quizActions" class="quiz-actions" role="group" aria-label="是否收藏并进入下一题" hidden></div>
 				<div id="quizAnnouncement" class="visually-hidden" role="status" aria-live="polite"></div>
 			</section>
 			<section id="favoritesView" class="view" data-view="favorites" aria-labelledby="favoritesHeading" hidden>
