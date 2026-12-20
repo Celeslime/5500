@@ -10,6 +10,7 @@ import {
 	toggleSpeech
 } from "./speech.js";
 import { playSoundEffect } from "./sound-effects.js";
+import { recordQuizAttempt } from "./quiz-progress.js";
 
 const ICON_CORRECT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.4 2.5 2.5 4.6-5.6"></path></svg>';
 const ICON_WRONG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m9 9 6 6"></path><path d="m15 9-6 6"></path></svg>';
@@ -376,6 +377,7 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 		quizTotal += 1;
 		const isCorrect = word === quizAnswer;
 		if (isCorrect) quizCorrect += 1;
+		recordQuizAttempt(currentBank.id, quizAnswer, { correct: isCorrect });
 		markOptions(isCorrect ? null : word);
 		syncFavoriteIndicators();
 		showAnswerActions(isCorrect ? "success" : "fail");
@@ -391,6 +393,7 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 		if (quizLocked) return;
 		quizLocked = true;
 		quizTotal += 1;
+		recordQuizAttempt(currentBank.id, quizAnswer, { correct: false });
 		markOptions(null);
 		syncFavoriteIndicators();
 		showAnswerActions("giveup");
@@ -408,7 +411,7 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 		quizCount += 1;
 		quizLocked = false;
 		const entry = currentBank.wordMap.get(answer);
-		if (entry) card.setPrompt(entry);
+		if (entry) card.setPrompt(entry, currentBank);
 		renderOptions(buildQuizChoices(currentBank, answer));
 		syncFavoriteIndicators();
 		hideAnswerActions();

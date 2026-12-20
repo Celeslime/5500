@@ -1,7 +1,15 @@
 /* 查词蓝色单词卡与测验题干卡共用的 word-card 组件。 */
 
+import { getWordDrawWeightDays } from "./random-pool.js";
+import { onQuizProgressChange, QUIZ_MAX_WAIT_DAYS } from "./quiz-progress.js";
+
 const template = document.getElementById("word-card-template");
 const COPY_LABEL = "复制到 Excel（英文 + 带链接的中文释义）";
+const WEIGHT_TITLE = `抽词权重（天）：距上次答对的天数，最高计 ${QUIZ_MAX_WAIT_DAYS} 天（未答对过按 ${QUIZ_MAX_WAIT_DAYS} 天计）；收藏词 ×2`;
+
+function formatWeightDays(days) {
+	return days.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
 
 function speakButtonLabels(variant, enabled) {
 	if (variant === "quiz") {
@@ -20,10 +28,34 @@ export function createWordCard(variant) {
 	root.classList.add(`word-card--${variant}`);
 	const wordButton = root.querySelector('[data-role="word-button"]');
 	const meta = root.querySelector('[data-role="meta"]');
+	const weight = root.querySelector('[data-role="weight"]');
 	const body = root.querySelector('[data-role="body"]');
 	const speechButton = root.querySelector('[data-action="toggle-speech"]');
 	const copyButton = root.querySelector('[data-action="copy-word"]');
 	const favoriteButton = root.querySelector('[data-action="toggle-favorite"]');
+	let weightTarget = null;
+
+	function refreshWeight(now = Date.now()) {
+		if (typeof now !== "number" || !Number.isFinite(now)) now = Date.now();
+		if (!weightTarget) {
+			weight.hidden = true;
+			weight.textContent = "";
+			delete weight.dataset.weightDays;
+			weight.removeAttribute("title");
+			return;
+		}
+		const days = getWordDrawWeightDays(weightTarget.bankId, weightTarget.word, now);
+		weight.textContent = `权重 ${formatWeightDays(days)} 天`;
+		weight.dataset.weightDays = days.toFixed(6);
+		weight.title = WEIGHT_TITLE;
+		weight.hidden = false;
+	}
+
+	onQuizProgressChange(refreshWeight);
+	window.addEventListener("focus", () => refreshWeight());
+	document.addEventListener("visibilitychange", () => {
+		if (!document.hidden) refreshWeight();
+	});
 
 	function setSpeechState(enabled) {
 		speechButton.setAttribute("aria-pressed", String(enabled));
@@ -48,6 +80,7 @@ export function createWordCard(variant) {
 		}
 		favoriteButton.setAttribute("aria-label", label);
 		favoriteButton.title = label;
+		refreshWeight();
 	}
 
 	return {
@@ -63,6 +96,8 @@ export function createWordCard(variant) {
 		setFavoriteState,
 
 		setLookup(entry, bank) {
+			weightTarget = { bankId: bank.id, word: entry.word };
+			refreshWeight();
 			wordButton.textContent = entry.word;
 			wordButton.setAttribute("aria-label", `朗读 ${entry.word} 的单词和释义`);
 			wordButton.title = "点击朗读单词和释义";
@@ -86,7 +121,9 @@ export function createWordCard(variant) {
 			setCopied(false);
 		},
 
-		setPrompt(entry) {
+		setPrompt(entry, bank) {
+			weightTarget = bank && bank.id ? { bankId: bank.id, word: entry.word } : null;
+			refreshWeight();
 			wordButton.textContent = entry.meaning;
 			wordButton.setAttribute("aria-label", `朗读题干：${entry.meaning}`);
 			wordButton.title = "点击朗读中文释义";
