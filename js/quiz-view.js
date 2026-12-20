@@ -14,15 +14,13 @@ import { recordQuizAttempt } from "./quiz-progress.js";
 
 const ICON_CORRECT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.4 2.5 2.5 4.6-5.6"></path></svg>';
 const ICON_WRONG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m9 9 6 6"></path><path d="m15 9-6 6"></path></svg>';
-// Lucide circle-x（ISC）：放弃答题不再用纯文字 X，与圆形的下一题图标保持同一套线性语言。
-const ICON_GIVEUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>';
 const ICON_STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg>';
 const ICON_STAR_FILLED = ICON_STAR.replace('fill="none"', 'fill="currentColor"');
 const ICON_ARROW_LEFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>';
 const ICON_ARROW_RIGHT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>';
 // Lucide circle-arrow-right（ISC）：下一题不再沿用收藏用的星形图标。
 const ICON_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m12 16 4-4-4-4"></path><path d="M8 12h8"></path></svg>';
-const CORRECT_ADVANCE_DELAY = 1200;
+const CORRECT_ADVANCE_DELAY = 800;
 
 export function createQuizView({ root, bank, isActive, onToast, onNavigateWord, wordPreview }) {
 	const bankLabel = root.querySelector("#quizBankLabel");
@@ -324,12 +322,12 @@ const favoriteAction = createAnswerAction({ modifier: "favorite", shortcut: "Arr
 		const giveUpLetter = document.createElement("span");
 		giveUpLetter.className = "quiz-option__letter";
 		giveUpLetter.setAttribute("aria-hidden", "true");
-		giveUpLetter.innerHTML = ICON_GIVEUP;
+		giveUpLetter.innerHTML = ICON_NEXT;
 		const giveUpContent = document.createElement("span");
 		giveUpContent.className = "quiz-option__content";
 		const giveUpLabel = document.createElement("span");
 		giveUpLabel.className = "quiz-option__word";
-		giveUpLabel.textContent = "放弃答题";
+		giveUpLabel.textContent = "下一题";
 		giveUpContent.append(giveUpLabel);
 		giveUp.append(giveUpLetter, giveUpContent);
 		giveUpRow.append(giveUp);

@@ -1,6 +1,6 @@
 /* 5500 / 3500 英语词库：离线缓存。网络优先，失败时回退到本应用自己的缓存。 */
 const CACHE_PREFIX = "5500 Words";
-const CACHE_NAME = "5500 Words v26";
+const CACHE_NAME = "5500 Words v27";
 const APP_SHELL = [
 	"./",
 	"./index.html",
